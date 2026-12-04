@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Laboratorium Indikator Asam-Basa (Sampel A-E)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .glass-beaker {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.05));
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-top: none;
+            border-radius: 0 0 1.25rem 1.25rem;
+            position: relative;
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.3), 0 8px 20px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .beaker-container:hover .glass-beaker {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.8);
+        }
+
+        .beaker-selected .glass-beaker {
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5), inset 0 0 12px rgba(255, 255, 255, 0.4);
+        }
+
+        .liquid {
+            transition: background-color 1s ease, height 0.4s ease;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-radius: 0 0 1.1rem 1.1rem;
+        }
+
+        .liquid-surface {
+            position: absolute;
+            top: -4px;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+        }
+
+        /* Drop Animation */
+        @keyframes dropAnim {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            70% { transform: translateY(75px) scale(0.8); opacity: 1; }
+            100% { transform: translateY(90px) scale(0.2); opacity: 0; }
+        }
+
+        .animate-drop {
+            animation: dropAnim 0.7s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Header Navigation -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-vial-circle-check text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg text-slate-100 leading-tight">Virtual Chemistry Lab</h1>
+                    <p class="text-xs text-indigo-400 font-medium">Simulasi Indikator Asam-Basa (Analisis Sampel A–E)</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2.5">
+                <button onclick="resetLab()" class="px-3.5 py-1.5 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white border border-slate-700 rounded-xl transition duration-200 flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right text-indigo-400"></i> Reset Pengujian
+                </button>
+                <button onclick="toggleModal('infoModal')" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition duration-200 flex items-center gap-2 shadow-lg shadow-indigo-600/30">
+                    <i class="fa-solid fa-circle-question"></i> Petunjuk Praktikum
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- KIRI: Workbench Praktikum Interaktif (7 Kolom) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Panel Kontrol Indikator -->
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-eye-dropper"></i> Langkah 1: Pilih Indikator yang Akan Diteteskan
+                    </h2>
+                    <span id="activeIndicatorLabel" class="text-xs font-bold text-indigo-300 bg-indigo-950/80 border border-indigo-800/60 px-2.5 py-0.5 rounded-full">
+                        Metil Merah (MM)
+                    </span>
+                </div>
+
+                <!-- Indikator Selector Cards -->
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="selectIndicator('mm')" id="btn-mm" class="indicator-btn bg-indigo-950/60 border-2 border-indigo-500 text-white rounded-xl p-3 flex flex-col items-center gap-1.5 transition text-center shadow-lg">
+                        <div class="w-4 h-4 rounded-full bg-red-500 shadow-md"></div>
+                        <span class="text-xs font-bold">Metil Merah</span>
+                        <span class="text-[10px] text-slate-400">Trayek 4,4 - 6,2</span>
+                    </button>
+
+                    <button onclick="selectIndicator('btb')" id="btn-btb" class="indicator-btn bg-slate-800/50 border border-slate-700 text-slate-300 hover:border-slate-500 rounded-xl p-3 flex flex-col items-center gap-1.5 transition text-center">
+                        <div class="w-4 h-4 rounded-full bg-blue-500 shadow-md"></div>
+                        <span class="text-xs font-bold">Bromtimol Biru</span>
+                        <span class="text-[10px] text-slate-400">Trayek 6,0 - 7,6</span>
+                    </button>
+
+                    <button onclick="selectIndicator('pp')" id="btn-pp" class="indicator-btn bg-slate-800/50 border border-slate-700 text-slate-300 hover:border-slate-500 rounded-xl p-3 flex flex-col items-center gap-1.5 transition text-center">
+                        <div class="w-4 h-4 rounded-full bg-pink-500 shadow-md"></div>
+                        <span class="text-xs font-bold">Fenolftalein</span>
+                        <span class="text-[10px] text-slate-400">Trayek 8,3 - 10,0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Workbench Laboratorium (5 Beaker Glass) -->
+            <div class="glass-card rounded-2xl p-6 flex flex-col items-center justify-between min-h-[380px] relative overflow-hidden">
+                <div class="w-full flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-3 mb-2">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-flask text-indigo-400"></i> Meja Uji Sampel Larutan (A, B, C, D, E)</span>
+                    <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">Klik Gelas / Tombol Tetes</span>
+                </div>
+
+                <!-- 5 Gelas Kimia Layout -->
+                <div class="w-full grid grid-cols-5 gap-2 sm:gap-4 my-auto py-4">
+                    <!-- Template Sampel A-E dibangun via JS -->
+                    <div id="beakersContainer" class="col-span-5 grid grid-cols-5 gap-2 sm:gap-4"></div>
+                </div>
+
+                <!-- Instruction Subtext -->
+                <div class="w-full bg-indigo-950/40 border border-indigo-900/50 rounded-xl p-3 text-center text-xs text-indigo-300 flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-indigo-400"></i>
+                    <span>Pilih indikator di atas, lalu klik <strong>"Teteskan Indikator"</strong> pada gelas kimia yang ingin diuji.</span>
+                </div>
+            </div>
+
+            <!-- Tabel Acuan Trayek pH Indikator -->
+            <div class="glass-card rounded-2xl p-5">
+                <h2 class="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open-reader"></i> Referensi Trayek pH & Perubahan Warna Indikator
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left text-slate-300">
+                        <thead class="text-[11px] text-slate-400 uppercase bg-slate-800/80 rounded-lg">
+                            <tr>
+                                <th class="px-3 py-2.5 rounded-l-lg">Indikator</th>
+                                <th class="px-3 py-2.5">Rentang Trayek pH</th>
+                                <th class="px-3 py-2.5">Perubahan Warna (Asam &rarr; Basa)</th>
+                                <th class="px-3 py-2.5 rounded-r-lg">Gradasi Visual</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-medium">
+                            <tr>
+                                <td class="px-3 py-2.5 font-bold text-slate-200">Metil Merah (MM)</td>
+                                <td class="px-3 py-2.5 text-indigo-300 font-mono">4,4 – 6,2</td>
+                                <td class="px-3 py-2.5">Merah &rarr; Oranye &rarr; Kuning</td>
+                                <td class="px-3 py-2.5">
+                                    <div class="h-3 w-24 rounded-full bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 border border-white/20"></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-3 py-2.5 font-bold text-slate-200">Bromtimol Biru (BTB)</td>
+                                <td class="px-3 py-2.5 text-indigo-300 font-mono">6,0 – 7,6</td>
+                                <td class="px-3 py-2.5">Kuning &rarr; Hijau &rarr; Biru</td>
+                                <td class="px-3 py-2.5">
+                                    <div class="h-3 w-24 rounded-full bg-gradient-to-r from-yellow-400 via-emerald-400 to-blue-600 border border-white/20"></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-3 py-2.5 font-bold text-slate-200">Fenolftalein (PP)</td>
+                                <td class="px-3 py-2.5 text-indigo-300 font-mono">8,3 – 10,0</td>
+                                <td class="px-3 py-2.5">Tak Berwarna &rarr; Merah Muda &rarr; Magenta Pekat</td>
+                                <td class="px-3 py-2.5">
+                                    <div class="h-3 w-24 rounded-full bg-gradient-to-r from-slate-700 via-pink-400 to-pink-600 border border-white/20"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- KANAN: Log Hasil Pengamatan & Analisis Siswa (5 Kolom) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+
+            <!-- Data Hasil Pengamatan -->
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-table-list"></i> Log Hasil Pengamatan Warna
+                    </h2>
+                    <span class="text-[10px] text-slate-400 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded">Tercatat Otomatis</span>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[11px] text-slate-400 uppercase bg-slate-800/80">
+                            <tr>
+                                <th class="px-3 py-2 rounded-l-lg">Sampel</th>
+                                <th class="px-2 py-2 text-center">MM</th>
+                                <th class="px-2 py-2 text-center">BTB</th>
+                                <th class="px-2 py-2 text-center">PP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody" class="divide-y divide-slate-800/60">
+                            <!-- Populated dynamically by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Form Lembar Kerja Analisis Siswa -->
+            <div class="glass-card rounded-2xl p-5 border-2 border-indigo-500/30">
+                <h2 class="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-brain text-indigo-400"></i> Analisis Sifat Larutan & Perkiraan pH
+                </h2>
+                <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                    Bandingkan warna indikator hasil pengamatan dengan tabel acuan trayek pH untuk menentukan perkiraan rentang pH dan sifat larutan uji.
+                </p>
+
+                <form id="analysisForm" onsubmit="evaluateAnalysis(event)" class="space-y-4">
+                    <!-- Pilih Sampel Uji -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Pilih Sampel yang Dianalisis:</label>
+                        <select id="evalSampleSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-indigo-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            <option value="0">Larutan A</option>
+                            <option value="1">Larutan B</option>
+                            <option value="2">Larutan C</option>
+                            <option value="3">Larutan D</option>
+                            <option value="4">Larutan E</option>
+                        </select>
+                    </div>
+
+                    <!-- Perkiraan Sifat Larutan -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kesimpulan Sifat Larutan:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="property" value="Asam" class="peer hidden" required>
+                                <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:bg-red-950/80 peer-checked:border-red-500 peer-checked:text-red-300 transition">Asam</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="property" value="Netral" class="peer hidden">
+                                <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:bg-emerald-950/80 peer-checked:border-emerald-500 peer-checked:text-emerald-300 transition">Netral</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="property" value="Basa" class="peer hidden">
+                                <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-slate-400 peer-checked:bg-blue-950/80 peer-checked:border-blue-500 peer-checked:text-blue-300 transition">Basa</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Perkiraan Rentang pH -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Estimasi Rentang pH Larutan:</label>
+                        <select id="evalPhRange" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                            <option value="">-- Pilih Estimasi Rentang pH --</option>
+                            <option value="pH < 4.4">pH &lt; 4,4</option>
+                            <option value="4.4 <= pH <= 6.0">4,4 &le; pH &le; 6,0</option>
+                            <option value="6.2 < pH < 8.3">6,2 &lt; pH &lt; 8,3 (Sekitar 7,0 / Netral)</option>
+                            <option value="7.6 <= pH <= 8.3">7,6 &le; pH &le; 8,3</option>
+                            <option value="8.3 <= pH <= 10.0">8,3 &le; pH &le; 10,0</option>
+                            <option value="pH >= 10.0">pH &ge; 10,0</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-600/30 transition duration-200 text-xs flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-vial-circle-check"></i> Verifikasi Analisis Saya
+                    </button>
+                </form>
+
+                <!-- Feedback Alert Box -->
+                <div id="feedbackBox" class="hidden mt-4 p-3.5 rounded-xl text-xs flex items-start gap-3 transition border">
+                    <i id="feedbackIcon" class="fa-solid text-base mt-0.5"></i>
+                    <div>
+                        <h4 id="feedbackTitle" class="font-bold"></h4>
+                        <p id="feedbackText" class="mt-1 leading-relaxed text-[11px]"></p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Modal Petunjuk Praktikum Virtual -->
+    <div id="infoModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="glass-card bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative border border-slate-700">
+            <button onclick="toggleModal('infoModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-100 text-base">Petunjuk Praktikum Indikator Asam-Basa</h3>
+                    <p class="text-[11px] text-indigo-400">Analisis Sampel A, B, C, D, dan E</p>
+                </div>
+            </div>
+            
+            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div class="p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/60">
+                    <strong class="text-indigo-300">1. Pengujian Sampel:</strong>
+                    <p>Pilih salah satu larutan indikator (MM, BTB, atau PP) pada panel atas, lalu klik tombol <strong>"Teteskan Indikator"</strong> pada gelas kimia sampel (A-E).</p>
+                </div>
+                <div class="p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/60">
+                    <strong class="text-indigo-300">2. Pengamatan Warna:</strong>
+                    <p>Perhatikan perubahan warna cairan larutan uji secara langsung. Perubahan warna akan tercatat otomatis di <em>Log Hasil Pengamatan</em>.</p>
+                </div>
+                <div class="p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/60">
+                    <strong class="text-indigo-300">3. Analisis Sifat & Estimasi pH:</strong>
+                    <p>Bandingkan kombinasi warna dari ketiga indikator dengan <em>Tabel Referensi Trayek pH</em>. Pilih sampel pada formulir analisis untuk menyimpulkan sifat larutan (Asam, Netral, Basa) serta estimasi rentang pH-nya.</p>
+                </div>
+            </div>
+
+            <div class="mt-6 text-right">
+                <button onclick="toggleModal('infoModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition shadow-lg shadow-indigo-600/30">
+                    Mulai Eksperimen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Data Sampel Uji (pH aktual disembunyikan dari antarmuka awal murid)
+        const samples = [
+            { id: 0, label: "Larutan A", pH: 1.0, realType: "Asam", validPhRange: "pH < 4.4" },
+            { id: 1, label: "Larutan B", pH: 7.0, realType: "Netral", validPhRange: "6.2 < pH < 8.3" },
+            { id: 2, label: "Larutan C", pH: 8.0, realType: "Basa", validPhRange: "7.6 <= pH <= 8.3" },
+            { id: 3, label: "Larutan D", pH: 10.0, realType: "Basa", validPhRange: "pH >= 10.0" },
+            { id: 4, label: "Larutan E", pH: 6.0, realType: "Asam", validPhRange: "4.4 <= pH <= 6.0" }
+        ];
+
+        // Indikator Spesifikasi & Fungsi Penghitung Transisi Warna berdasarkan pH
+        const indicators = {
+            mm: {
+                name: "Metil Merah (MM)",
+                dropColor: "#ef4444",
+                bulbColor: "#991b1b",
+                getColor: (pH) => {
+                    if (pH < 4.4) return { name: "Merah", rgba: "rgba(239, 68, 68, 0.85)" };
+                    if (pH <= 6.2) {
+                        // Gradasi Merah (pH 4.4) -> Oranye -> Kuning (pH 6.2)
+                        const ratio = (pH - 4.4) / (6.2 - 4.4);
+                        if (ratio < 0.5) return { name: "Merah Oranye", rgba: "rgba(249, 115, 22, 0.85)" };
+                        return { name: "Oranye Kekuningan", rgba: "rgba(234, 179, 8, 0.85)" };
+                    }
+                    return { name: "Kuning", rgba: "rgba(234, 179, 8, 0.85)" };
+                }
+            },
+            btb: {
+                name: "Bromtimol Biru (BTB)",
+                dropColor: "#3b82f6",
+                bulbColor: "#1e3a8a",
+                getColor: (pH) => {
+                    if (pH < 6.0) return { name: "Kuning", rgba: "rgba(234, 179, 8, 0.85)" };
+                    if (pH <= 7.6) {
+                        // Gradasi Kuning (pH 6.0) -> Hijau (pH 7.0) -> Biru (pH 7.6)
+                        const ratio = (pH - 6.0) / (7.6 - 6.0);
+                        if (Math.abs(pH - 7.0) < 0.3) return { name: "Hijau", rgba: "rgba(16, 185, 129, 0.85)" };
+                        if (ratio < 0.5) return { name: "Hijau Kekuningan", rgba: "rgba(132, 204, 22, 0.85)" };
+                        return { name: "Hijau Kebiruan", rgba: "rgba(20, 184, 166, 0.85)" };
+                    }
+                    return { name: "Biru", rgba: "rgba(37, 99, 235, 0.85)" };
+                }
+            },
+            pp: {
+                name: "Fenolftalein (PP)",
+                dropColor: "#ec4899",
+                bulbColor: "#831843",
+                getColor: (pH) => {
+                    if (pH < 8.3) return { name: "Tak Berwarna", rgba: "rgba(241, 245, 249, 0.15)" };
+                    if (pH <= 10.0) {
+                        // Gradasi Tidak Berwarna (pH 8.3) -> Merah Muda (pH 10.0)
+                        const ratio = (pH - 8.3) / (10.0 - 8.3);
+                        const alpha = 0.2 + (ratio * 0.65);
+                        return { name: "Merah Muda (Pink)", rgba: `rgba(244, 114, 182, ${alpha})` };
+                    }
+                    return { name: "Merah Muda Pekat / Magenta", rgba: "rgba(219, 39, 119, 0.9)" };
+                }
+            }
+        };
+
+        // State Aplikasi
+        let activeIndicatorKey = "mm";
+        let selectedBeakerId = 0;
+        
+        // State Pengamatan Warna: [sampleId][indicatorKey] = colorName
+        let observationLog = {
+            0: { mm: "-", btb: "-", pp: "-" },
+            1: { mm: "-", btb: "-", pp: "-" },
+            2: { mm: "-", btb: "-", pp: "-" },
+            3: { mm: "-", btb: "-", pp: "-" },
+            4: { mm: "-", btb: "-", pp: "-" }
+        };
+
+        // DOM Elements
+        const beakersContainer = document.getElementById('beakersContainer');
+        const logTableBody = document.getElementById('logTableBody');
+        const activeIndicatorLabel = document.getElementById('activeIndicatorLabel');
+
+        // Initialize App on Load
+        window.onload = () => {
+            renderBeakers();
+            renderLogTable();
+        };
+
+        // Render 5 Beaker Glass di Canvas Lab
+        function renderBeakers() {
+            beakersContainer.innerHTML = "";
+            samples.forEach((sample) => {
+                const isSelected = sample.id === selectedBeakerId;
+                const beakerWrapper = document.createElement('div');
+                beakerWrapper.className = `beaker-container flex flex-col items-center cursor-pointer transition ${isSelected ? 'beaker-selected' : ''}`;
+                beakerWrapper.onclick = () => selectBeaker(sample.id);
+
+                beakerWrapper.innerHTML = `
+                    <!-- Label Sampel -->
+                    <div class="text-[11px] font-bold text-slate-200 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full mb-2 shadow">
+                        ${sample.label}
+                    </div>
+
+                    <!-- Beaker Glass Container -->
+                    <div class="glass-beaker w-full h-36 flex justify-center items-end relative overflow-hidden">
+                        
+                        <!-- Measurement Lines -->
+                        <div class="absolute left-1 top-4 text-[8px] text-slate-400 font-mono select-none flex flex-col gap-2 border-l border-white/30 pl-0.5">
+                            <span>- 80ml</span>
+                            <span>- 50ml</span>
+                            <span>- 20ml</span>
+                        </div>
+
+                        <!-- Dropper Tool with Animation -->
+                        <div id="dropper-${sample.id}" class="hidden absolute top-0 z-20 flex flex-col items-center pointer-events-none">
+                            <div class="w-3.5 h-6 rounded-t-full shadow-md transition-colors" style="background-color: ${indicators[activeIndicatorKey].bulbColor};"></div>
+                            <div class="w-1.5 h-8 bg-white/40 border border-white/60 backdrop-blur-sm relative flex justify-center">
+                                <div class="w-1 h-5 absolute bottom-0.5 rounded-full" style="background-color: ${indicators[activeIndicatorKey].dropColor};"></div>
+                            </div>
+                            <div class="w-0.5 h-2 bg-slate-300"></div>
+                            <div id="drop-${sample.id}" class="hidden absolute top-[42px] w-2 h-2.5 rounded-full rounded-t-none animate-drop" style="background-color: ${indicators[activeIndicatorKey].dropColor};"></div>
+                        </div>
+
+                        <!-- Fluid Level inside Beaker -->
+                        <div id="liquid-${sample.id}" class="liquid w-full h-[65%] bg-slate-100/15 flex justify-center items-center">
+                            <div class="liquid-surface"></div>
+                        </div>
+                    </div>
+
+                    <!-- Action Button Per Beaker -->
+                    <button onclick="addDropToSample(${sample.id}, event)" class="mt-3 w-full bg-slate-800 hover:bg-indigo-600 active:scale-95 text-slate-200 hover:text-white border border-slate-700 hover:border-indigo-500 rounded-lg py-1.5 px-1 text-[10px] font-bold transition flex items-center justify-center gap-1 shadow">
+                        <i class="fa-solid fa-droplet text-indigo-400 hover:text-white"></i> Teteskan
+                    </button>
+                `;
+                beakersContainer.appendChild(beakerWrapper);
+            });
+        }
+
+        // Pilih Indikator Aktivitas
+        function selectIndicator(key) {
+            activeIndicatorKey = key;
+            const ind = indicators[key];
+            activeIndicatorLabel.innerText = ind.name;
+
+            // Highlight tombol aktif
+            document.querySelectorAll('.indicator-btn').forEach(btn => {
+                btn.className = "indicator-btn bg-slate-800/50 border border-slate-700 text-slate-300 hover:border-slate-500 rounded-xl p-3 flex flex-col items-center gap-1.5 transition text-center";
+            });
+
+            const activeBtn = document.getElementById(`btn-${key}`);
+            activeBtn.className = "indicator-btn bg-indigo-950/60 border-2 border-indigo-500 text-white rounded-xl p-3 flex flex-col items-center gap-1.5 transition text-center shadow-lg";
+        }
+
+        // Pilih Gelas Kimia untuk Pengujian
+        function selectBeaker(id) {
+            selectedBeakerId = id;
+            renderBeakers();
+            
+            // Re-apply existing liquid colors
+            samples.forEach(s => {
+                updateLiquidVisual(s.id);
+            });
+        }
+
+        // Teteskan Indikator ke Gelas Kimia Tertentu
+        function addDropToSample(sampleId, event) {
+            if (event) event.stopPropagation();
+            
+            selectedBeakerId = sampleId;
+            renderBeakers();
+            samples.forEach(s => updateLiquidVisual(s.id));
+
+            const dropper = document.getElementById(`dropper-${sampleId}`);
+            const drop = document.getElementById(`drop-${sampleId}`);
+            
+            if (!dropper || !drop) return;
+
+            // Tampilkan animasi pipet & tetesan
+            dropper.classList.remove('hidden');
+            drop.classList.remove('hidden');
+
+            setTimeout(() => {
+                drop.classList.add('hidden');
+                dropper.classList.add('hidden');
+
+                // Hitung Warna Hasil reaksi
+                const sample = samples[sampleId];
+                const indKey = activeIndicatorKey;
+                const colorObj = indicators[indKey].getColor(sample.pH);
+
+                // Catat Log Pengamatan
+                observationLog[sampleId][indKey] = colorObj.name;
+                renderLogTable();
+
+                // Perbarui Warna Cairan Beaker
+                updateLiquidVisual(sampleId);
+            }, 750);
+        }
+
+        // Update Visual Cairan Gelas Kimia berdasarkan Warna Terakhir Ditambah
+        function updateLiquidVisual(sampleId) {
+            const liquid = document.getElementById(`liquid-${sampleId}`);
+            if (!liquid) return;
+
+            const log = observationLog[sampleId];
+            // Cari indikator mana yang paling terakhir diuji pada sampel ini (atau default bening)
+            let lastColorRgba = "rgba(241, 245, 249, 0.15)"; // Tak berwarna/bening awal
+
+            // Jika indikator aktif saat ini pernah diteteskan pada sampel ini, tampilkan warnanya
+            if (log[activeIndicatorKey] !== "-") {
+                lastColorRgba = indicators[activeIndicatorKey].getColor(samples[sampleId].pH).rgba;
+            } else {
+                // Jika belum, cek indikator mana yang sudah pernah diteteskan
+                for (let indKey of ['mm', 'btb', 'pp']) {
+                    if (log[indKey] !== "-") {
+                        lastColorRgba = indicators[indKey].getColor(samples[sampleId].pH).rgba;
+                        break;
+                    }
+                }
+            }
+
+            liquid.style.backgroundColor = lastColorRgba;
+        }
+
+        // Render Tabel Data Pengamatan Warna
+        function renderLogTable() {
+            logTableBody.innerHTML = "";
+            samples.forEach(s => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-800/40 transition font-medium";
+                row.innerHTML = `
+                    <td class="px-3 py-2.5 font-bold text-slate-200">${s.label}</td>
+                    <td class="px-2 py-2.5 text-center ${getColorClass(observationLog[s.id].mm)}">${observationLog[s.id].mm}</td>
+                    <td class="px-2 py-2.5 text-center ${getColorClass(observationLog[s.id].btb)}">${observationLog[s.id].btb}</td>
+                    <td class="px-2 py-2.5 text-center ${getColorClass(observationLog[s.id].pp)}">${observationLog[s.id].pp}</td>
+                `;
+                logTableBody.appendChild(row);
+            });
+        }
+
+        // Helper Format Warna Teks Log
+        function getColorClass(colorName) {
+            if (colorName === "-") return "text-slate-600";
+            if (colorName.includes("Merah")) return "text-red-400 font-bold";
+            if (colorName.includes("Oranye")) return "text-orange-400 font-bold";
+            if (colorName.includes("Kuning")) return "text-amber-300 font-bold";
+            if (colorName.includes("Hijau")) return "text-emerald-400 font-bold";
+            if (colorName.includes("Biru")) return "text-blue-400 font-bold";
+            if (colorName.includes("Tak Berwarna")) return "text-slate-400 italic";
+            return "text-slate-300 font-semibold";
+        }
+
+        // Evaluasi Analisis Sifat & pH Murid
+        function evaluateAnalysis(e) {
+            e.preventDefault();
+            
+            const selectedSampleId = parseInt(document.getElementById('evalSampleSelect').value);
+            const sample = samples[selectedSampleId];
+            
+            // Verifikasi kecukupan data pengamatan (minimal 2 indikator diuji)
+            const log = observationLog[selectedSampleId];
+            const testedCount = [log.mm, log.btb, log.pp].filter(v => v !== "-").length;
+
+            if (testedCount < 2) {
+                showFeedback(
+                    "warning",
+                    "Data Pengamatan Belum Cukup!",
+                    `Tetesi <strong>${sample.label}</strong> setidaknya dengan 2 atau 3 jenis indikator berbeda untuk memastikan estimasi pH secara presisi.`
+                );
+                return;
+            }
+
+            // Ambil Input Murid
+            const selectedProperty = document.querySelector('input[name="property"]:checked')?.value;
+            const selectedPhRange = document.getElementById('evalPhRange').value;
+
+            // Cek Kesesuaian Jawaban
+            const isPropertyCorrect = (selectedProperty === sample.realType);
+            const isPhCorrect = (selectedPhRange === sample.validPhRange);
+
+            if (isPropertyCorrect && isPhCorrect) {
+                showFeedback(
+                    "success",
+                    "Analisis Sangat Tepat! 🎉",
+                    `Selamat! Analisis Anda untuk <strong>${sample.label}</strong> benar.<br>• Sifat Larutan: <strong>${sample.realType}</strong><br>• Rentang pH: <strong>${sample.validPhRange}</strong>`
+                );
+            } else {
+                let errorMsg = [];
+                if (!isPropertyCorrect) errorMsg.push(`Kesimpulan sifat larutan belum tepat.`);
+                if (!isPhCorrect) errorMsg.push(`Estimasi rentang pH belum sesuai.`);
+
+                showFeedback(
+                    "error",
+                    "Analisis Belum Sesuai",
+                    `${errorMsg.join(" ")} Bandingkan kembali warna indikator pada tabel pengamatan dengan tabel acuan trayek pH.`
+                );
+            }
+        }
+
+        // Helper Tampilan Feedback Box
+        function showFeedback(type, title, text) {
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackText = document.getElementById('feedbackText');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-950/80', 'text-emerald-200', 'border-emerald-700', 'bg-red-950/80', 'text-red-200', 'border-red-700', 'bg-amber-950/80', 'text-amber-200', 'border-amber-700');
+
+            if (type === "success") {
+                feedbackBox.classList.add('bg-emerald-950/80', 'text-emerald-200', 'border-emerald-700');
+                feedbackIcon.className = "fa-solid fa-circle-check text-emerald-400 text-lg mt-0.5";
+            } else if (type === "error") {
+                feedbackBox.classList.add('bg-red-950/80', 'text-red-200', 'border-red-700');
+                feedbackIcon.className = "fa-solid fa-circle-xmark text-red-400 text-lg mt-0.5";
+            } else {
+                feedbackBox.classList.add('bg-amber-950/80', 'text-amber-200', 'border-amber-700');
+                feedbackIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-lg mt-0.5";
+            }
+
+            feedbackTitle.innerText = title;
+            feedbackText.innerHTML = text;
+        }
+
+        // Reset Lab Simulator
+        function resetLab() {
+            observationLog = {
+                0: { mm: "-", btb: "-", pp: "-" },
+                1: { mm: "-", btb: "-", pp: "-" },
+                2: { mm: "-", btb: "-", pp: "-" },
+                3: { mm: "-", btb: "-", pp: "-" },
+                4: { mm: "-", btb: "-", pp: "-" }
+            };
+            selectedBeakerId = 0;
+            selectIndicator('mm');
+            document.getElementById('analysisForm').reset();
+            document.getElementById('feedbackBox').classList.add('hidden');
+            renderBeakers();
+            renderLogTable();
+        }
+
+        // Toggle Modal Display
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>
